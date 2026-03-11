@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<!--
+  ╔══════════════════════════════════════════════════════════════════╗
+  ║        STUDENT MANAGEMENT SYSTEM — by Jyoti Prakash Sahoo        ║
+  ║        Single-file web app. Runs 100% in the browser.            ║
+  ╠══════════════════════════════════════════════════════════════════╣
+  ║                                                                  ║
+  ║  HOW TO DEPLOY ON NETLIFY (Step-by-Step)                         ║
+  ║  ─────────────────────────────────────────────────────────────  ║
+  ║  1. Save this file as  index.html  on your computer.             ║
+  ║  2. Go to  https://netlify.com  and create a free account.       ║
+  ║  3. On your Netlify dashboard, look for the drag-and-drop box    ║
+  ║     that says "Drag and drop your site folder here".             ║
+  ║  4. Create a new empty folder on your computer, name it          ║
+  ║     "student-system", and put index.html inside it.              ║
+  ║  5. Drag that FOLDER into the Netlify box.                       ║
+  ║  6. Netlify will give you a live URL in 10 seconds!              ║
+  ║  7. Share that URL — your project is now LIVE on the internet.   ║
+  ║                                                                  ║
+  ║  HOW LOCALSTORAGE WORKS                                          ║
+  ║  ─────────────────────────────────────────────────────────────  ║
+  ║  LocalStorage is a small storage space (about 5 MB) that every  ║
+  ║  browser provides to websites. It works like a key-value store:  ║
+  ║    - localStorage.setItem("key", value)  → saves data            ║
+  ║    - localStorage.getItem("key")         → reads data            ║
+  ║    - localStorage.removeItem("key")      → deletes data          ║
+  ║  The data stays saved even after closing the browser tab.        ║
+  ║  We store the students array as a JSON string, then parse it     ║
+  ║  back into an array when we need it.                             ║
+  ║                                                                  ║
+  ╚══════════════════════════════════════════════════════════════════╝
+-->
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Management System — Jyoti Prakash Sahoo</title>
+
+  <!-- Google Fonts: Sora for headings, DM Sans for body -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ─────────────────────────────────────────────
+       CSS CUSTOM PROPERTIES (Variables)
+       These define our color palette and reusable
+       values. Change a color here and it updates
+       everywhere. Very clean and maintainable!
+    ───────────────────────────────────────────── */
+    :root {
+      --navy:        #0D1B2A;
+      --navy-mid:    #1B2D42;
+      --navy-light:  #263D57;
+      --accent:      #4CC9F0;
+      --accent2:     #4361EE;
+      --green:       #06D6A0;
+      --red:         #EF476F;
+      --amber:       #FFD166;
+      --text-bright: #F0F4F8;
+      --text-muted:  #94A3B8;
+      --card-bg:     #162232;
+      --input-bg:    #1E3145;
+      --border:      rgba(76, 201, 240, 0.15);
+      --shadow:      0 20px 60px rgba(0,0,0,0.4);
+      --radius:      14px;
+      --radius-sm:   8px;
+    }
+
+    /* ─────────────────────────────────────────────
+       RESET & BASE STYLES
+       Remove default browser styles and set up
+       a clean base for our layout.
+    ───────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--navy);
+      color: var(--text-bright);
+      min-height: 100vh;
+      overflow-x: hidden;
+
+      /* Subtle grid-dot background pattern */
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(67,97,238,0.12) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(76,201,240,0.08) 0%, transparent 50%),
+        radial-gradient(rgba(76,201,240,0.04) 1px, transparent 1px);
+      background-size: auto, auto, 28px 28px;
+    }
+
+    /* ─────────────────────────────────────────────
+       ANIMATED TOP STRIPE
+    ───────────────────────────────────────────── */
+    .top-stripe {
+      height: 4px;
+      background: linear-gradient(90deg, var(--accent2), var(--accent), var(--green), var(--accent2));
+      background-size: 200% 100%;
+      animation: stripeMove 4s linear infinite;
+    }
+    @keyframes stripeMove {
+      0%   { background-position: 0% 0%; }
+      100% { background-position: 200% 0%; }
+    }
+
+    /* ─────────────────────────────────────────────
+       PAGE WRAPPER — Centers everything
+    ───────────────────────────────────────────── */
+    .page-wrapper {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 40px 20px 60px;
+    }
+
+    /* ─────────────────────────────────────────────
+       HEADER SECTION
+    ───────────────────────────────────────────── */
+    .header {
+      text-align: center;
+      margin-bottom: 40px;
+      animation: fadeDown 0.6s ease both;
+    }
+    .header-badge {
+      display: inline-block;
+      background: rgba(76,201,240,0.1);
+      border: 1px solid rgba(76,201,240,0.3);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 6px 16px;
+      border-radius: 50px;
+      margin-bottom: 16px;
+    }
+    .header h1 {
+      font-family: 'Sora', sans-serif;
+      font-size: clamp(26px, 5vw, 40px);
+      font-weight: 800;
+      line-height: 1.15;
+      background: linear-gradient(135deg, var(--text-bright) 40%, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 10px;
+    }
+    .header-sub {
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 400;
+    }
+    .header-sub span {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* ─────────────────────────────────────────────
+       STAT PILLS — Show live count of students
+    ───────────────────────────────────────────── */
+    .stats-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+      animation: fadeUp 0.6s ease 0.1s both;
+    }
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      padding: 8px 18px;
+      font-size: 13px;
+    }
+    .stat-pill .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+    }
+    .stat-pill .dot.red  { background: var(--red);   box-shadow: 0 0 6px var(--red); }
+    .stat-pill .dot.blue { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+    .stat-pill strong { color: var(--text-bright); }
+
+    /* ─────────────────────────────────────────────
+       CARD COMPONENT — The main UI panel
+    ───────────────────────────────────────────── */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      animation: fadeUp 0.6s ease 0.2s both;
+    }
+
+    /* ─────────────────────────────────────────────
+       TABS — Switch between Add and Search
+    ───────────────────────────────────────────── */
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 16px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      position: relative;
+    }
+    .tab-btn::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--accent);
+      transform: scaleX(0);
+      transition: transform 0.2s;
+    }
+    .tab-btn.active { color: var(--accent); }
+    .tab-btn.active::after { transform: scaleX(1); }
+    .tab-btn:hover { color: var(--text-bright); background: rgba(76,201,240,0.04); }
+
+    /* ─────────────────────────────────────────────
+       TAB PANELS
+    ───────────────────────────────────────────── */
+    .tab-panel { display: none; padding: 28px; }
+    .tab-panel.active { display: block; }
+
+    /* ─────────────────────────────────────────────
+       FORM SECTION TITLE
+    ───────────────────────────────────────────── */
+    .section-label {
+      font-family: 'Sora', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-label::before {
+      content: '';
+      display: block;
+      width: 3px; height: 14px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    /* ─────────────────────────────────────────────
+       FORM INPUTS & LABELS
+    ───────────────────────────────────────────── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .form-grid .full { grid-column: 1 / -1; }
+
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+
+    label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      background: var(--input-bg);
+      border: 1px solid rgba(148,163,184,0.15);
+      border-radius: var(--radius-sm);
+      color: var(--text-bright);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      padding: 12px 14px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+      width: 100%;
+    }
+    input[type="text"]:focus,
+    input[type="number"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(76,201,240,0.12);
+    }
+    input::placeholder { color: rgba(148,163,184,0.4); }
+
+    /* Remove number input arrows */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    /* ─────────────────────────────────────────────
+       BUTTONS
+    ───────────────────────────────────────────── */
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 22px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 24px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0.1);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .btn:hover::after { opacity: 1; }
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent2), var(--accent));
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(67,97,238,0.4);
+    }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid rgba(148,163,184,0.25);
+      color: var(--text-muted);
+    }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-danger {
+      background: rgba(239,71,111,0.15);
+      border: 1px solid rgba(239,71,111,0.3);
+      color: var(--red);
+    }
+    .btn-danger:hover { background: rgba(239,71,111,0.25); }
+
+    /* ─────────────────────────────────────────────
+       TOAST NOTIFICATION (popup message)
+    ───────────────────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      padding: 14px 22px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.35s cubic-bezier(0.34,1.56,0.64,1);
+      z-index: 999;
+      pointer-events: none;
+      max-width: 320px;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+    #toast.success { background: rgba(6,214,160,0.15); border: 1px solid rgba(6,214,160,0.4); color: var(--green); }
+    #toast.error   { background: rgba(239,71,111,0.15); border: 1px solid rgba(239,71,111,0.4); color: var(--red); }
+    #toast.info    { background: rgba(76,201,240,0.12); border: 1px solid rgba(76,201,240,0.3); color: var(--accent); }
+
+    /* ─────────────────────────────────────────────
+       TABLE SECTION
+    ───────────────────────────────────────────── */
+    .table-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 28px 0;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .record-count {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .record-count strong { color: var(--accent); font-size: 15px; }
+
+    .table-wrap {
+      overflow-x: auto;
+      padding: 16px 28px 28px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    thead tr {
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      text-align: left;
+      padding: 10px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* Table body rows */
+    tbody tr {
+      border-bottom: 1px solid rgba(148,163,184,0.07);
+      transition: background 0.15s;
+    }
+    tbody tr:hover { background: rgba(76,201,240,0.04); }
+    tbody tr:last-child { border-bottom: none; }
+
+    td {
+      padding: 14px;
+      vertical-align: middle;
+    }
+
+    /* Roll number chip */
+    .roll-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(76,201,240,0.12);
+      color: var(--accent);
+      border-radius: 6px;
+      font-weight: 700;
+      font-family: 'Sora', sans-serif;
+      font-size: 13px;
+      padding: 4px 10px;
+      min-width: 44px;
+    }
+
+    /* Student name */
+    .student-name {
+      font-weight: 600;
+      color: var(--text-bright);
+    }
+
+    /* Marks badge */
+    .marks-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .marks-badge.high  { color: var(--green); }
+    .marks-badge.mid   { color: var(--amber); }
+    .marks-badge.low   { color: var(--red);   }
+
+    /* Grade badge */
+    .grade-tag {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 50px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .grade-tag.A { background: rgba(6,214,160,0.15); color: var(--green); }
+    .grade-tag.B { background: rgba(76,201,240,0.12); color: var(--accent); }
+    .grade-tag.C { background: rgba(255,209,102,0.15); color: var(--amber); }
+    .grade-tag.D { background: rgba(239,71,111,0.12); color: var(--red); }
+    .grade-tag.F { background: rgba(239,71,111,0.2);  color: var(--red); }
+
+    /* Delete icon button in table */
+    .btn-icon {
+      background: rgba(239,71,111,0.08);
+      border: 1px solid rgba(239,71,111,0.2);
+      color: var(--red);
+      border-radius: 6px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+    .btn-icon:hover { background: rgba(239,71,111,0.2); }
+
+    /* Empty state shown when no students */
+    .empty-state {
+      text-align: center;
+      padding: 50px 20px;
+      color: var(--text-muted);
+    }
+    .empty-state .empty-icon { font-size: 40px; margin-bottom: 14px; opacity: 0.5; }
+    .empty-state p { font-size: 14px; }
+
+    /* Search result highlight */
+    .search-result-box {
+      background: rgba(76,201,240,0.07);
+      border: 1px solid rgba(76,201,240,0.2);
+      border-radius: var(--radius-sm);
+      padding: 20px;
+      margin-top: 20px;
+      display: none;
+    }
+    .search-result-box.visible { display: block; }
+    .search-result-box h4 {
+      font-family: 'Sora', sans-serif;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+    }
+    .result-item label { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; display: block; }
+    .result-item span  { font-size: 16px; font-weight: 600; color: var(--text-bright); }
+
+    /* ─────────────────────────────────────────────
+       FOOTER
+    ───────────────────────────────────────────── */
+    .footer {
+      text-align: center;
+      margin-top: 36px;
+      font-size: 12px;
+      color: rgba(148,163,184,0.4);
+      animation: fadeUp 0.6s ease 0.4s both;
+    }
+    .footer span { color: rgba(148,163,184,0.6); }
+
+    /* ─────────────────────────────────────────────
+       ANIMATIONS
+    ───────────────────────────────────────────── */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes rowSlideIn {
+      from { opacity: 0; transform: translateX(-10px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    .row-animate { animation: rowSlideIn 0.3s ease both; }
+
+    /* ─────────────────────────────────────────────
+       RESPONSIVE — Stacks to single column on mobile
+    ───────────────────────────────────────────── */
+    @media (max-width: 580px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid .full { grid-column: 1; }
+      .btn-row { flex-direction: column; }
+      .btn { justify-content: center; }
+      .tab-btn { font-size: 12px; padding: 14px 8px; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Animated rainbow stripe at very top of page -->
+  <div class="top-stripe"></div>
+
+  <!-- ─── PAGE WRAPPER: Centers all content ─── -->
+  <div class="page-wrapper">
+
+    <!-- ─────────────────────────────────────────
+         HEADER
+    ───────────────────────────────────────────── -->
+    <header class="header">
+      <div class="header-badge">Web Application Project</div>
+      <h1>Student Management<br>System</h1>
+      <p class="header-sub">Developer: <span>Jyoti Prakash Sahoo</span> &nbsp;·&nbsp; Powered by LocalStorage</p>
+    </header>
+
+    <!-- ─────────────────────────────────────────
+         STAT PILLS — Live counts
+    ───────────────────────────────────────────── -->
+    <div class="stats-row">
+      <div class="stat-pill">
+        <span class="dot"></span>
+        <span>Total Students: <strong id="totalCount">0</strong></span>
+      </div>
+      <div class="stat-pill">
+        <span class="dot blue"></span>
+        <span>Passing: <strong id="passingCount">0</strong></span>
+      </div>
+      <div class="stat-pill">
+        <span class="dot red"></span>
+        <span>Failing: <strong id="failingCount">0</strong></span>
+      </div>
+    </div>
+
+    <!-- ─────────────────────────────────────────
+         MAIN CARD with TABS
+    ───────────────────────────────────────────── -->
+    <div class="card">
+
+      <!-- TAB BUTTONS -->
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('add')">
+          ＋ Add Student
+        </button>
+        <button class="tab-btn" onclick="switchTab('search')">
+          ⌕ Search
+        </button>
+      </div>
+
+      <!-- ─── TAB 1: ADD STUDENT ─── -->
+      <div class="tab-panel active" id="tab-add">
+        <div class="section-label">Student Details</div>
+
+        <!-- Form inputs in a responsive 2-column grid -->
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label for="rollInput">Roll Number</label>
+            <input type="number" id="rollInput" placeholder="e.g. 101" min="1" />
+          </div>
+
+          <div class="form-group">
+            <label for="marksInput">Marks (out of 100)</label>
+            <input type="number" id="marksInput" placeholder="e.g. 85" min="0" max="100" />
+          </div>
+
+          <div class="form-group full">
+            <label for="nameInput">Student Name</label>
+            <input type="text" id="nameInput" placeholder="e.g. Jyoti Prakash Sahoo" />
+          </div>
+
+        </div>
+
+        <!-- Action buttons -->
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="addStudent()">
+            ＋ Add Student
+          </button>
+          <button class="btn btn-outline" onclick="clearInputs()">
+            ↺ Clear Fields
+          </button>
+        </div>
+      </div>
+
+      <!-- ─── TAB 2: SEARCH STUDENT ─── -->
+      <div class="tab-panel" id="tab-search">
+        <div class="section-label">Search by Roll Number</div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="searchInput">Roll Number</label>
+            <input type="number" id="searchInput" placeholder="Enter roll number..." />
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="searchStudent()">
+            ⌕ Search
+          </button>
+          <button class="btn btn-outline" onclick="clearSearch()">
+            ✕ Clear
+          </button>
+        </div>
+
+        <!-- Search result box — hidden until a search happens -->
+        <div class="search-result-box" id="searchResultBox">
+          <h4>Search Result</h4>
+          <div class="result-grid" id="searchResultContent"></div>
+        </div>
+      </div>
+
+    </div><!-- end .card -->
+
+
+    <!-- ─────────────────────────────────────────
+         STUDENTS TABLE CARD
+    ───────────────────────────────────────────── -->
+    <div class="card" style="margin-top: 24px; animation-delay: 0.3s;">
+
+      <div class="table-header-row">
+        <div class="section-label" style="margin-bottom:0;">
+          All Students
+        </div>
+        <div class="record-count">
+          <strong id="tableCount">0</strong> records
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="studentTable">
+          <thead>
+            <tr>
+              <th>Roll No</th>
+              <th>Student Name</th>
+              <th>Marks</th>
+              <th>Grade</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <!-- Rows are inserted here by JavaScript -->
+          </tbody>
+        </table>
+
+        <!-- Empty state shown when no records -->
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">📋</div>
+          <p>No students added yet.<br>Use the form above to add your first student.</p>
+        </div>
+      </div>
+
+    </div><!-- end table card -->
+
+
+    <!-- ─── FOOTER ─── -->
+    <div class="footer">
+      Student Management System &nbsp;·&nbsp; <span>Jyoti Prakash Sahoo</span>
+      &nbsp;·&nbsp; Data stored in Browser LocalStorage
+    </div>
+
+  </div><!-- end .page-wrapper -->
+
+  <!-- Toast notification popup -->
+  <div id="toast"></div>
+
+
+  <!-- ═══════════════════════════════════════════════
+       JAVASCRIPT — All the logic lives here
+       Every function has a comment explaining it.
+  ════════════════════════════════════════════════ -->
+  <script>
+
+    /* ─────────────────────────────────────────────
+       LOCALSTORAGE KEY
+       We use a constant so the key string never
+       gets mis-typed anywhere else in the code.
+    ───────────────────────────────────────────── */
+    const STORAGE_KEY = 'sms_students_jps';
+
+    /* ─────────────────────────────────────────────
+       FUNCTION: loadStudents()
+       Reads the students array from LocalStorage.
+       LocalStorage stores only text (strings), so
+       we use JSON.parse to convert it back into
+       a JavaScript array.
+       Returns an empty array [] if nothing stored.
+    ───────────────────────────────────────────── */
+    function loadStudents() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    }
+
+    /* ─────────────────────────────────────────────
+       FUNCTION: saveStudents(students)
+       Saves the students array to LocalStorage.
+       We use JSON.stringify to convert the array
+       into a text string because LocalStorage
+       can only store strings, not arrays/objects.
+    ───────────────────────────────────────────── */
+    function saveStudents(students) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
+    }
+
+    /* ─────────────────────────────────────────────
+       FUNCTION: getGrade(marks)
+       Takes marks (number) and returns a letter
+       grade string: A, B, C, D, or F.
+       Also returns a CSS class name for coloring.
+    ───────────────────────────────────────────── */
+    function getGrade(marks) {
+      if (marks >= 90) return { letter: 'A', cls: 'A' };
+      if (marks >= 75) return { letter: 'B', cls: 'B' };
+      if (marks >= 60) return { letter: 'C', cls: 'C' };
+      if (marks >= 40) return { letter: 'D', cls: 'D' };
+      return { letter: 'F', cls: 'F' };
+    }
+
+    /* ─────────────────────────────────────────────
+       FUNCTION: getMarksCls(marks)
+       Returns a CSS class name based on how good
+       the marks are. Used to color the marks text.
+    ───────────────────────────────────────────── */
+    function getMarksCls(marks) {
+      if (marks >= 75) return 'high';
+      if (marks >= 40) return 'mid';
+      return 'low';
+    }
+
+    /* ─────────────────────────────────────────────
+       FUNCTION: renderTable()
+       The main display function. It:
+       1. Loads all students from LocalStorage.
+       2. Updates the stat pills (total, pass, fail).
+       3. Clears the table body.
+       4. Loops through students and builds a table
+          row (<tr>) for each one using innerHTML.
+       5. Inserts each row into the table body.
+       6. Shows/hides the empty state message.
+    ───────────────────────────────────────────── */
+    function renderTable() {
+      const students = loadStudents();
+      const tbody    = document.getElementById('tableBody');
+      const empty    = document.getElementById('emptyState');
+
+      // Update stat pills
+      const passing = students.filter(s => s.marks >= 40).length;
+      const failing = students.length - passing;
+      document.getElementById('totalCount').textContent   = students.length;
+      document.getElementById('passingCount').textContent = passing;
+      document.getElementById('failingCount').textContent = failing;
+      document.getElementById('tableCount').textContent   = students.length;
+
+      // Clear existing table rows
+      tbody.innerHTML = '';
+
+      if (students.length === 0) {
+        // Show empty state, hide table headers
+        empty.style.display = 'block';
+        document.getElementById('studentTable').style.display = 'none';
+        return;
+      }
+
+      // Students exist — show table, hide empty state
+      empty.style.display = 'none';
+      document.getElementById('studentTable').style.display = 'table';
+
+      // Build one <tr> per student and add to table
+      students.forEach((student, index) => {
+        const grade    = getGrade(student.marks);
+        const marksCls = getMarksCls(student.marks);
+
+        const row = document.createElement('tr');
+        row.classList.add('row-animate');
+        row.style.animationDelay = `${index * 0.04}s`;
+
+        // Build the HTML for this row
+        row.innerHTML = `
+          <td><span class="roll-chip">${student.roll}</span></td>
+          <td><span class="student-name">${student.name}</span></td>
+          <td><span class="marks-badge ${marksCls}">${student.marks}/100</span></td>
+          <td><span class="grade-tag ${grade.cls}">${grade.letter}</span></td>
+          <td>
+            <button class="btn-icon" onclick="deleteStudent(${index})" title="Delete">
+              🗑
+            </button>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    /* ─────────────────────────────────────────────
+       FUNCTION: addStudent()
+       1. Reads values from the 3 input fields.
+       2. Validates the inputs (checks for errors).
+       3. Checks for duplicate roll numbers.
+       4. Creates a new student object.
+       5. Adds it to the students array.
+       6. Saves the updated array to LocalStorage.
+       7. Refreshes the table display.
+       8. Clears the input fields.
+    ───────────────────────────────────────────── */
+    function addStudent() {
+      // Read values from input fields
+      const rollRaw  = document.getElementById('rollInput').value.trim();
+      const nameRaw  = document.getElementById('nameInput').value.trim();
+      const marksRaw = document.getElementById('marksInput').value.trim();
+
+      // --- Validation: check all fields are filled ---
+      if (!rollRaw || !nameRaw || !marksRaw) {
+        showToast('Please fill in all three fields.', 'error');
+        return;
+      }
+
+      const roll  = parseInt(rollRaw, 10);
+      const marks = parseInt(marksRaw, 10);
+
+      // Validate roll number is a positive number
+      if (isNaN(roll) || roll < 1) {
+        showToast('Roll Number must be a positive number.', 'error');
+        return;
+      }
+
+      // Validate marks are between 0 and 100
+      if (isNaN(marks) || marks < 0 || marks > 100) {
+        showToast('Marks must be between 0 and 100.', 'error');
+        return;
+      }
+
+      // Validate name is not just spaces
+      if (nameRaw.length < 2) {
+        showToast('Please enter a valid student name.', 'error');
+        return;
+      }
+
+      // Load existing students from LocalStorage
+      const students = loadStudents();
+
+      // Check for duplicate roll number
+      const duplicate = students.find(s => s.roll === roll);
+      if (duplicate) {
+        showToast(`Roll No ${roll} already exists!`, 'error');
+        return;
+      }
+
+      // Create new student object
+      const newStudent = {
+        roll:  roll,
+        name:  nameRaw,
+        marks: marks,
+      };
+
+      // Add to array, save, refresh table
+      students.push(newStudent);
+      saveStudents(students);
+      renderTable();
+
+      showToast(`${nameRaw} added successfully!`, 'success');
+      clearInputs();
+    }
+
+    /* ─────────────────────────────────────────────
+       FUNCTION: deleteStudent(index)
+       Takes the index (position) of the student
+       in the array, removes it using splice(),
+       saves the updated array, and re-renders
+       the table.
+    ───────────────────────────────────────────── */
+    function deleteStudent(index) {
+      const students = loadStudents();
+      const removed  = students[index];
+
+      // Remove 1 element at position 'index'
+      students.splice(index, 1);
+
+      saveStudents(students);
+      renderTable();
+
+      showToast(`${removed.name} removed.`, 'info');
+    }
+
+    /* ─────────────────────────────────────────────
+       FUNCTION: searchStudent()
+       Reads the roll number from the search input.
+       Loops through the students array to find a
+       matching roll. If found, builds and shows
+       a result card with the student's details.
+       If not found, shows an error toast.
+    ───────────────────────────────────────────── */
+    function searchStudent() {
+      const searchVal = document.getElementById('searchInput').value.trim();
+
+      if (!searchVal) {
+        showToast('Please enter a roll number to search.', 'error');
+        return;
+      }
+
+      const searchRoll = parseInt(searchVal, 10);
+      const students   = loadStudents();
+
+      // .find() loops and returns the first match, or undefined
+      const found = students.find(s => s.roll === searchRoll);
+
+      const resultBox = document.getElementById('searchResultBox');
+      const resultContent = document.getElementById('searchResultContent');
+
+      if (!found) {
+        resultBox.classList.remove('visible');
+        showToast(`No student found with Roll No ${searchRoll}.`, 'error');
+        return;
+      }
+
+      // Build the result display card
+      const grade = getGrade(found.marks);
+      resultContent.innerHTML = `
+        <div class="result-item">
+          <label>Roll No</label>
+          <span>${found.roll}</span>
+        </div>
+        <div class="result-item">
+          <label>Name</label>
+          <span>${found.name}</span>
+        </div>
+        <div class="result-item">
+          <label>Marks</label>
+          <span>${found.marks}/100</span>
+        </div>
+        <div class="result-item">
+          <label>Grade</label>
+          <span class="grade-tag ${grade.cls}" style="font-size:16px">${grade.letter}</span>
+        </div>
+        <div class="result-item">
+          <label>Status</label>
+          <span style="color:${found.marks >= 40 ? 'var(--green)' : 'var(--red)'}">
+            ${found.marks >= 40 ? '✓ Pass' : '✗ Fail'}
+          </span>
+        </div>
+      `;
+
+      resultBox.classList.add('visible');
+      showToast(`Student found: ${found.name}`, 'success');
+    }
+
+    /* ─────────────────────────────────────────────
+       FUNCTION: clearInputs()
+       Sets all three Add Student input fields
+       back to empty strings.
+    ───────────────────────────────────────────── */
+    function clearInputs() {
+      document.getElementById('rollInput').value  = '';
+      document.getElementById('nameInput').value  = '';
+      document.getElementById('marksInput').value = '';
+      document.getElementById('rollInput').focus();
+    }
+
+    /* ─────────────────────────────────────────────
+       FUNCTION: clearSearch()
+       Clears the search input and hides the
+       search result box.
+    ───────────────────────────────────────────── */
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('searchResultBox').classList.remove('visible');
+    }
+
+    /* ─────────────────────────────────────────────
+       FUNCTION: switchTab(tabName)
+       Shows the correct tab panel and marks the
+       correct tab button as "active".
+       The active tab gets the blue underline.
+    ───────────────────────────────────────────── */
+    function switchTab(tabName) {
+      // Remove 'active' from all tab buttons and panels
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+
+      // Add 'active' to the clicked tab
+      document.getElementById('tab-' + tabName).classList.add('active');
+
+      // Find the correct button by its onclick attribute and mark active
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.getAttribute('onclick').includes(tabName)) {
+          btn.classList.add('active');
+        }
+      });
+    }
+
+    /* ─────────────────────────────────────────────
+       FUNCTION: showToast(message, type)
+       Shows a small notification popup at the
+       bottom-right of the screen.
+       type can be: 'success', 'error', or 'info'
+       It automatically disappears after 3 seconds.
+    ───────────────────────────────────────────── */
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className   = 'show ' + type;
+
+      // Clear any existing timer, start a new 3-second countdown
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.className = '';
+      }, 3000);
+    }
+
+    /* ─────────────────────────────────────────────
+       Allow pressing Enter key to submit forms
+    ───────────────────────────────────────────── */
+    document.getElementById('rollInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('nameInput').focus();
+    });
+    document.getElementById('nameInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('marksInput').focus();
+    });
+    document.getElementById('marksInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') addStudent();
+    });
+    document.getElementById('searchInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') searchStudent();
+    });
+
+    /* ─────────────────────────────────────────────
+       INIT — Run when the page first loads.
+       renderTable() loads saved data from
+       LocalStorage and displays it immediately.
+    ───────────────────────────────────────────── */
+    renderTable();
+
+  </script>
+</body>
+</html>
